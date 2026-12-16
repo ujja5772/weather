@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Telepathy 날씨 텔레파시</title>
+<meta name="claude:search" content="An electronic-whiteboard classroom game for practicing How's the weather? in English. The whole class asks the question together, everyone guesses a secret weather card with a gesture, and every correct guess adds to one shared class score that fills a rainbow. Three stages: pure guessing, listening hints, and a student forecaster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1f2d4a;--blue:#2f7cf6;--deep:#2346a8;--sun:#ffb020;--pink:#ff5c8a;--card:#fff;--line:#d7e7fb}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#8fd0ff 0%,#cdeaff 55%,#eef8ff 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
+.en{opacity:.8;font-size:.9em;margin-left:.3em}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.btn{background:var(--blue);color:#fff;border-radius:18px;padding:.5em 1.1em;font-size:clamp(20px,2.5vw,44px);box-shadow:0 6px 0 var(--deep);transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--deep)}
+.btn.sub{background:#fff;color:var(--ink);box-shadow:0 6px 0 #b9cde6}
+.btn.hot{background:var(--pink);box-shadow:0 6px 0 #c23763}
+.btn.go{background:#18b26b;box-shadow:0 6px 0 #0f7a48}
+.wico{display:inline-flex;align-items:center;justify-content:center}
+.wico img{width:100%;height:100%;object-fit:contain}
+.sg{display:inline-flex;align-items:center;justify-content:center;min-width:1.6em;height:1.6em;padding:0 .25em;border-radius:.5em;background:#fff3d6;color:#b25e00;border:2px solid #ffc861;font-family:inherit;line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<style>
+#setup{align-items:center;justify-content:center;padding:2vh 2vw}
+.panel{background:rgba(255,255,255,.92);border-radius:28px;padding:2.4vh 2.6vw;width:min(1100px,96vw);box-shadow:0 12px 40px rgba(30,70,140,.18)}
+.ttl{display:flex;align-items:center;gap:1vw;margin-bottom:1.6vh}
+.ttl .wico{width:clamp(54px,7vw,90px);height:clamp(54px,7vw,90px);font-size:clamp(44px,6vw,76px)}
+.ttl h1{font-size:clamp(30px,4vw,52px);line-height:1.05;font-weight:400}
+.ttl p{font-size:clamp(15px,1.5vw,20px);opacity:.7}
+.row{display:flex;align-items:center;gap:1vw;flex-wrap:wrap;padding:1.1vh 0;border-top:2px dashed var(--line)}
+.row>label{width:clamp(130px,15vw,210px);font-size:clamp(17px,1.7vw,24px)}
+.chip{background:#eef5ff;border-radius:14px;padding:.4em .9em;font-size:clamp(17px,1.8vw,26px);border:3px solid transparent}
+.chip.sel{background:#fff;border-color:var(--blue);color:var(--deep)}
+.stepper{display:flex;align-items:center;gap:.6vw;font-size:clamp(22px,2.4vw,34px)}
+.stepper button{width:48px;height:48px;border-radius:50%;background:#eef5ff;font-size:28px}
+.stepper b{min-width:2.2em;text-align:center;font-weight:400}
+.rs{font-size:clamp(18px,1.9vw,28px);background:#eef5ff;border-radius:16px;padding:.2em .5em;gap:.4vw}
+.rs button{width:40px;height:40px;background:#fff;font-size:24px;flex:none}
+.rs b{min-width:1.4em}
+#numIn{font-family:inherit;font-size:18px;padding:.45em .7em;border-radius:12px;border:2px solid var(--line);width:min(340px,50vw)}
+.hint{font-size:clamp(13px,1.2vw,16px);opacity:.6}
+.wtoggle{display:flex;flex-direction:column;align-items:center;background:#eef5ff;border-radius:16px;padding:.3em .6em;border:3px solid transparent;font-size:clamp(14px,1.3vw,18px)}
+.wtoggle .wico{width:clamp(34px,3.6vw,50px);height:clamp(34px,3.6vw,50px);font-size:clamp(28px,3vw,40px)}
+.wtoggle.sel{background:#fff;border-color:var(--blue)}
+.wtoggle:not(.sel){opacity:.4}
+.panel{max-height:96vh;overflow:auto}
+#setup .btn{font-size:clamp(18px,1.8vw,30px)}
+.goalbox{display:flex;align-items:center;justify-content:space-between;gap:2vw;flex-wrap:wrap;border-top:2px dashed var(--line);padding-top:1.6vh}
+.goalbox .g{font-size:clamp(20px,2.2vw,30px)}
+.trow{display:flex;align-items:center;gap:1vw;flex-wrap:wrap;margin-top:1.4vh}
+.tstat{font-size:clamp(15px,1.4vw,22px);padding:.2em .7em;border-radius:99px;background:#eee}
+.tstat.on{background:#dff7ea;color:#0f7a48}
+.goalbox .g b{color:var(--pink);font-size:1.5em;font-weight:400}
+.credit{position:absolute;right:1.2vw;bottom:.8vh;font-size:13px;opacity:.55}
+</style>
+<section class="screen on" id="setup">
+  <div class="panel">
+    <div class="ttl">
+      <span class="wico" data-w="logo"></span>
+      <div><h1>Weather Telepathy <span class="en">날씨 텔레파시</span></h1>
+      <p>How's the weather? · It's sunny! — 우리 반 모두의 점수로 무지개를 완성해요</p></div>
+    </div>
+    <div class="row"><label>반 <span class="en">Class</span></label><div id="clsBox" style="display:flex;gap:.8vw;flex-wrap:wrap"></div></div>
+    <div class="row"><label>인원 <span class="en">Students</span></label>
+      <div class="stepper"><button id="nMinus" aria-label="인원 줄이기">−</button><b id="nVal">24</b><button id="nPlus" aria-label="인원 늘리기">+</button><span class="hint">명 (오늘 출석 인원)</span></div></div>
+    <div class="row"><label>학생 번호 <span class="en">No.</span></label>
+      <input id="numIn" placeholder="예: 1-15, 51-60 (비우면 1번부터)"><span class="hint">3단계 기상캐스터 뽑기용</span></div>
+    <div class="row"><label>날씨 <span class="en">Weather</span></label><div id="wBox" style="display:flex;gap:.6vw;flex-wrap:wrap"></div></div>
+    <div class="row"><label>문제 수 <span class="en">Rounds</span></label><div id="rBox" style="display:flex;gap:1vw;flex-wrap:wrap;flex:1"></div></div>
+    <div class="row"><label>난이도 <span class="en">Level</span></label><div id="dBox" style="display:flex;gap:.8vw;flex-wrap:wrap"></div></div>
+    <div class="goalbox">
+      <div class="g">🌈 목표 점수 <span class="en">Goal</span> <b id="goalVal">0</b>점 <div class="hint" id="goalNote"></div></div>
+      <div style="display:flex;gap:1vw;flex-wrap:wrap"><button class="btn sub" id="toWarm">✋ 손 신호 익히기 <span class="en">Warm-up</span></button><button class="btn go" id="toStart">▶ 게임 시작 <span class="en">Start</span></button></div>
+    </div>
+    <div class="trow"><button class="tbtn" id="openT">🖥️ 교사용 창 열기 <span class="en">Teacher view</span></button><span id="tStat" class="tstat">연결 안 됨</span><span class="hint">교사용 모니터로 창을 옮겨 두면, 정답은 선생님 화면에만 보여요</span></div>
+  </div>
+  <div class="credit">made by Tr. Olivia</div>
+</section>
+
+<!-- ============ WARM-UP ============ -->
+<style>
+#warm{align-items:center;justify-content:center;gap:3vh;padding:3vh 3vw}
+#warm h2{font-size:clamp(34px,4.4vw,72px);font-weight:400;text-align:center;line-height:1.1}
+#warm h2 small{display:block;font-size:.45em;opacity:.8;margin-top:.6vh}
+#wGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,40vw),1fr));gap:2vh 1.6vw;width:min(1700px,96vw)}
+.wt{background:#fff;border-radius:24px;padding:2vh 1vw;display:flex;flex-direction:column;align-items:center;gap:.6vh;box-shadow:0 8px 0 #b9d7f5}
+.wt .wico{width:clamp(70px,9vw,120px);height:clamp(70px,9vw,120px);font-size:clamp(60px,7.5vw,100px)}
+.wt b{font-size:clamp(30px,3.4vw,60px);font-weight:400;line-height:1.05}
+.wt span{font-size:clamp(16px,1.6vw,26px);opacity:.8;text-align:center}
+.wt.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.1) rotate(-3deg)}}
+</style>
+<section class="screen" id="warm">
+  <h2>Warm-up · 손 신호 익히기<small>날씨를 누르면 소리가 나와요. 따라 말하며 손 신호를 해요! <span class="en">Tap, listen, and show the hand sign!</span></small></h2>
+  <div id="wGrid"></div>
+  <div style="display:flex;gap:1.4vw"><button class="btn sub" id="warmBack">← 설정 <span class="en">Back</span></button><button class="btn go" id="warmStart">▶ 게임 시작 <span class="en">Start</span></button></div>
+</section>
+
+<!-- ============ GAME ============ -->
+<style>
+#game{padding:1.4vh 1.4vw;gap:1.2vh}
+.top{display:flex;align-items:center;gap:1vw}
+.top .name{font-size:clamp(22px,2.4vw,40px)}
+.pills{display:flex;gap:.6vw;margin:0 auto}
+.pill{background:rgba(255,255,255,.55);border-radius:99px;padding:.25em .9em;font-size:clamp(16px,1.6vw,28px)}
+.pill.on{background:#fff;color:var(--deep);box-shadow:0 3px 0 #b9cde6}
+.pill.done{opacity:.5}
+.tbtn{background:rgba(255,255,255,.85);border-radius:12px;padding:.35em .7em;font-size:clamp(16px,1.6vw,28px)}
+.tbtn:disabled{opacity:.35;cursor:default}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,26vw) minmax(0,1fr) minmax(0,24vw);gap:1.6vw;align-items:stretch;min-height:0}
+.cardcol{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh}
+.rlabel{white-space:nowrap;font-size:clamp(18px,1.9vw,34px);background:#fff;border-radius:99px;padding:.2em 1em}
+.card3d{perspective:1400px;width:min(34vh,25vw);height:min(46vh,34vw)}
+.cin{position:relative;width:100%;height:100%;transition:transform .75s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.cin.flip{transform:rotateY(180deg)}
+.cin.nofx{transition:none}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;box-shadow:0 14px 0 rgba(20,50,120,.2)}
+.back{background:repeating-linear-gradient(45deg,#3d6cf0 0 22px,#4b78f5 22px 44px);color:#fff;border:8px solid #fff}
+.back .q{font-size:min(20vh,15vw);line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.15)}
+.back .bl{font-size:clamp(18px,1.9vw,32px);opacity:.95}
+.front{transform:rotateY(180deg);background:#fff;border:8px solid var(--sun)}
+.front .wico{width:70%;height:55%;font-size:min(20vh,14vw)}
+.front b{font-size:clamp(40px,4.6vw,86px);font-weight:400;line-height:1}
+.front span{font-size:clamp(16px,1.6vw,22px);opacity:.6}
+.front.rb{border-color:var(--pink);background:linear-gradient(180deg,#fff,#fff0f5)}
+.act{background:rgba(255,255,255,.88);border-radius:28px;padding:2.2vh 2vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;overflow:auto}
+.bubble{font-size:clamp(40px,5.6vw,104px);line-height:1.08;color:var(--deep)}
+.say{font-size:clamp(20px,2.2vw,38px);opacity:.85}
+.btns{display:flex;gap:1vw;flex-wrap:wrap;justify-content:center}
+.big{font-size:min(30vh,20vw);line-height:1;color:var(--pink);animation:pop .6s}
+.hintbox{background:#fff7e3;border:3px dashed var(--sun);border-radius:20px;padding:1.4vh 1.6vw;width:100%;display:flex;flex-direction:column;gap:1vh;align-items:center}
+.hintbox .ht{font-size:clamp(28px,3.2vw,60px);color:#a05a00;line-height:1.1}
+.cnt{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(52px,5.2vw,96px),1fr));gap:.7vw;width:100%}
+.cnt button{background:#eef5ff;border-radius:14px;font-size:clamp(22px,2.4vw,44px);aspect-ratio:1.2;box-shadow:0 4px 0 #c5d8f0}
+.cnt button.all{grid-column:span 2;aspect-ratio:auto;background:var(--sun);color:#fff;box-shadow:0 4px 0 #c98400}
+.keys{display:flex;flex-wrap:wrap;gap:.6vw 1.4vw;justify-content:center;font-size:clamp(20px,2.2vw,38px)}
+.keys b{display:inline-block;min-width:1.6em;border-radius:8px;background:#fff;border:2px solid #ffc861;font-weight:400;text-align:center}
+.wpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(90px,9vw,130px),1fr));gap:1vw;width:100%}
+.wpick button{background:#eef5ff;border-radius:18px;padding:1vh .4vw;display:flex;flex-direction:column;align-items:center;font-size:clamp(18px,1.8vw,24px);box-shadow:0 4px 0 #c5d8f0}
+.wpick .wico{width:clamp(44px,4.6vw,66px);height:clamp(44px,4.6vw,66px);font-size:clamp(38px,4vw,56px)}
+.caster{font-size:clamp(24px,2.8vw,48px)}
+.caster b{color:var(--pink);font-size:1.6em;font-weight:400}
+.plus{font-size:clamp(60px,8vw,120px);color:#18b26b;animation:pop .6s}
+.side{display:flex;flex-direction:column;gap:1.2vh;min-height:0}
+.meter{background:rgba(255,255,255,.92);border-radius:28px;padding:1.6vh 1.2vw;text-align:center;position:relative}
+.meter svg{width:100%;height:auto;display:block}
+.meter .sc{font-size:clamp(30px,3.6vw,64px);margin-top:-.6vh;line-height:1.1}
+.meter .sc small{font-size:.5em;opacity:.6}
+.meter .lb{font-size:clamp(16px,1.5vw,26px);opacity:.75}
+.float{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:clamp(30px,3.4vw,50px);color:#18b26b;pointer-events:none;animation:up 1.4s forwards}
+@keyframes up{to{transform:translate(-50%,-70px);opacity:0}}
+.guide{background:rgba(255,255,255,.7);border-radius:22px;padding:1.2vh 1vw;flex:1;overflow:auto;display:flex;flex-direction:column;gap:.4vh}
+.guide div{display:flex;align-items:center;gap:.7vw;font-size:clamp(18px,1.9vw,34px);line-height:1.15}
+.guide .wico{width:clamp(28px,2.6vw,48px);height:clamp(28px,2.6vw,48px);font-size:clamp(24px,2.2vw,40px);flex:none}
+.guide b{font-weight:400;flex:1}
+.guide .sg{font-size:1.1em}
+.guide{justify-content:space-around}
+.guide span{opacity:.7}
+</style>
+<section class="screen" id="game">
+  <div class="top">
+    <span class="name" id="gName"></span>
+    <div class="pills" id="pills"></div>
+    <button class="tbtn" id="undo">↩ 되돌리기 <span class="en">Undo</span></button>
+    <button class="tbtn" id="fs">⛶</button>
+    <button class="tbtn" id="quit">✕ 처음 <span class="en">Home</span></button>
+  </div>
+  <div class="main">
+    <div class="cardcol">
+      <div class="rlabel" id="rLabel"></div>
+      <div class="card3d"><div class="cin" id="cin">
+        <div class="face back"><div class="q" id="backQ">?</div><div class="bl" id="backL">Secret Weather</div></div>
+        <div class="face front" id="front"></div>
+      </div></div>
+    </div>
+    <div class="act" id="act"></div>
+    <div class="side">
+      <div class="meter" id="meter">
+        <svg viewBox="0 0 300 160" id="rbw"></svg>
+        <div class="sc"><span id="scV">0</span> <small>/ <span id="glV">0</span></small></div>
+        <div class="lb">우리 반 점수 <span class="en">Our class score</span></div>
+      </div>
+      <div class="guide" id="guide"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAGE INTRO / RESULT OVERLAY ============ -->
+<style>
+#ov{position:absolute;inset:0;background:rgba(20,40,90,.45);display:none;align-items:center;justify-content:center;z-index:5}
+#ov.on{display:flex}
+.ovc{background:#fff;border-radius:32px;padding:4vh 3vw;width:min(1600px,94vw);text-align:center;display:flex;flex-direction:column;gap:2vh;align-items:center;animation:pop .5s}
+.ovc h2{font-size:clamp(40px,5.6vw,100px);font-weight:400;line-height:1.05}
+.ovc h2 small{display:block;font-size:.42em;opacity:.75;margin-top:.8vh}
+.ovc p{font-size:clamp(20px,2.3vw,40px);line-height:1.35}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2vw;width:100%}
+.steps.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.steps div{background:#eef5ff;border-radius:20px;padding:1.6vh 1vw;font-size:clamp(17px,1.8vw,32px);line-height:1.25;display:flex;flex-direction:column;gap:.6vh;align-items:center}
+.steps div i{font-style:normal;color:var(--deep);font-size:1.05em}
+.steps div b{display:block;font-size:1.7em;color:var(--blue);font-weight:400;line-height:1}
+.ovc .rbig{width:min(460px,70vw)}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+#conf i{position:absolute;top:-30px;width:14px;height:18px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div id="ov"><div class="ovc" id="ovc"></div></div>
+<div id="conf"></div>
+
+<!-- ============ TEACHER VIEW ============ -->
+<style>
+#tview{padding:2vh 2vw;background:#1f2d4a;color:#fff}
+#tBody{flex:1;display:flex;flex-direction:column;gap:2vh;align-items:center;justify-content:center;text-align:center}
+.thead{font-size:clamp(18px,2vw,30px);opacity:.85;display:flex;gap:2vw;justify-content:center;flex-wrap:wrap}
+.thead span{color:#ffd23d}
+.tcard{background:#fff;color:var(--ink);border-radius:28px;padding:2vh 3vw;display:flex;align-items:center;gap:2.4vw;border:8px solid var(--sun)}
+.tcard.rb{border-color:var(--pink)}
+.tcard.wait{font-size:clamp(26px,3vw,46px);border-color:#9fb6d8}
+.tcard .wico{width:clamp(90px,12vw,180px);height:clamp(90px,12vw,180px);font-size:clamp(80px,10vw,150px)}
+.tcard b{display:block;font-size:clamp(44px,6vw,96px);font-weight:400;line-height:1}
+.tcard span{font-size:clamp(20px,2.2vw,34px);opacity:.7}
+.tsg{font-size:clamp(60px,7vw,120px)!important;opacity:1!important}
+.tlab{font-size:clamp(20px,2.4vw,36px)}
+#tview .cnt{max-width:1100px}
+#tview .cnt button{color:var(--ink)}
+#tview .cnt button:disabled{opacity:.4}
+.tmsg{font-size:clamp(26px,3vw,48px);line-height:1.4}
+.tmsg small{font-size:.55em;opacity:.7}
+</style>
+<section class="screen" id="tview"><div id="tBody"></div><div class="hint" style="text-align:center;color:#fff">🔒 교사용 화면 · 학생들에게 보이지 않는 모니터에 두세요</div></section>
+
+<script>
+{
+/* ---------- 데이터 ---------- */
+// 이미지가 있으면 img/파일명.png 사용, 없으면 이모지로 대체
+const W = {
+  sunny:{e:'☀️',ko:'맑아요',si:'👌',g:'OK 동그라미 — 동그란 해',h:["I can see the sun!","Wear your sunglasses!","Let's go outside!"]},
+  cloudy:{e:'☁️',ko:'흐려요',si:'✌️',g:'손가락 2개 — 구름 둥실 둘',h:["I can't see the sun.","The sky is gray.","Clouds, clouds, clouds!"]},
+  raining:{e:'🌧️',ko:'비가 와요',si:'3',g:'손가락 3개 — 빗줄기 세 줄',h:["Take your umbrella!","Drip, drop, drip, drop!","I need an umbrella."]},
+  snowing:{e:'❄️',ko:'눈이 와요',si:'4',g:'손가락 4개 — 눈송이 네 개',h:["Let's make a snowman!","Everything is white.","I see a snowman!"]},
+  windy:{e:'🌬️',ko:'바람이 불어요',si:'🖐️',g:'손바닥 쫙 — 바람 슝',h:["Hold your hat!","Whoosh! Whoosh!","Oh no! My hat!"]},
+  hot:{e:'🥵',ko:'더워요',si:'✊',g:'주먹 — 뜨거운 주먹밥',h:["Let's eat ice cream!","Let's go swimming!","Phew! I need water."]},
+  cold:{e:'🥶',ko:'추워요',si:'👍',g:'엄지 척 — 추워도 최고!',h:["Brrr! Wear your hat!","Wear your gloves!","Brrr! Brrr!"]},
+  rainbow:{e:'🌈',ko:'모두 정답!',g:'',h:[]},
+  logo:{e:'🌦️'}
+};
+const ORDER=['sunny','cloudy','raining','snowing','windy','hot','cold'];
+const CLASSES=['3-1','3-2','3-3','3-4'];
+const DIFF={easy:{ko:'쉬움',en:'Easy',f:.7},normal:{ko:'보통',en:'Normal',f:.8},hard:{ko:'어려움',en:'Hard',f:.9}};
+const STAGES=[
+  null,
+  {t:'Stage 1 · Telepathy',ko:'1단계 · 텔레파시',d:'마음으로 비밀 날씨를 맞혀요! 🌈 무지개 카드가 한 장 숨어 있어요.',en:'Guess the secret weather!'},
+  {t:'Stage 2 · Weather Spy',ko:'2단계 · 날씨 탐정',d:'힌트를 잘 듣고 맞혀요. 잘 들으면 모두 맞힐 수 있어요!',en:'Listen to the hint and guess!'},
+  {t:'Stage 3 · Mini Forecaster',ko:'3단계 · 꼬마 기상캐스터',d:'뽑힌 친구가 키보드로 몰래 날씨를 정해요. 모두 맞히면 정해 둔 카드가 공개돼요!',en:'A friend picks the weather!'}
+];
+const R=st=>CFG.rounds[st-1];
+const nextStage=st=>{for(let i=st+1;i<=3;i++)if(R(i)>0)return i;return 0};
+const RB_COL=['#ff5a5a','#ff9f40','#ffd23d','#5fd068','#4fb4ff','#5b6cff','#a66bff'];
+
+/* ---------- 유틸 ---------- */
+const $=id=>document.getElementById(id);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function ico(k){const w=W[k];return `<img src="img/${k}.png" alt="" onerror="this.replaceWith(document.createTextNode('${w.e}'))">`}
+function fillIcons(root){root.querySelectorAll('.wico[data-w]').forEach(el=>{if(!el.dataset.done){el.innerHTML=ico(el.dataset.w);el.dataset.done=1}})}
+const wi=k=>`<span class="wico" data-w="${k}"></span>`;
+
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en-US/i.test(v.lang)&&/Google/i.test(v.name))||vs.find(v=>/en-US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
+
+let AC;
+function tone(f,d=.15,type='sine',vol=.18,delay=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;const t=AC.currentTime+delay;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const sBeep=()=>tone(660,.12,'square',.08);
+const sGo=()=>{tone(880,.12,'square',.08);tone(1320,.25,'square',.08,.12)};
+const sFlip=()=>{tone(520,.1,'triangle');tone(780,.18,'triangle',.18,.1)};
+const sScore=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.16,i*.08));
+const sWin=()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.16,i*.12));
+
+function confetti(n=90){const box=$('conf');for(let i=0;i<n;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'vw';c.style.background=RB_COL[i%7];c.style.animationDuration=(2+Math.random()*2)+'s';c.style.animationDelay=Math.random()*.6+'s';box.appendChild(c);setTimeout(()=>c.remove(),5000)}}
+
+/* ---------- 설정 ---------- */
+let CFG={cls:'3-1',sizes:{},nums:{},weathers:[...ORDER],diff:'normal',rounds:[5,5,5]};
+try{const s=JSON.parse(localStorage.getItem('wt_cfg')||'null');if(s)CFG=Object.assign(CFG,s)}catch(e){}
+if(!Array.isArray(CFG.rounds)||CFG.rounds.length!==3)CFG.rounds=[5,5,5];
+CFG.weathers=CFG.weathers.filter(w=>ORDER.includes(w));if(CFG.weathers.length<3)CFG.weathers=[...ORDER];
+const save=()=>{try{localStorage.setItem('wt_cfg',JSON.stringify(CFG))}catch(e){}};
+const size=()=>CFG.sizes[CFG.cls]||24;
+
+function parseNums(str,n){const out=[];(str||'').split(/[,\s]+/).forEach(p=>{const m=p.match(/^(\d+)(?:[-~](\d+))?$/);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a;for(let i=Math.min(a,b);i<=Math.max(a,b)&&out.length<200;i++)out.push(i)});if(!out.length)for(let i=1;i<=n;i++)out.push(i);return out}
+
+// 목표 점수: 기대 점수 × 난이도 비율
+// 1단계: 일반 4판(n/k) + 무지개 1판(n) / 2단계: 듣기 5판(85% 정답 가정) / 3단계: 5판((n-1)/k)
+function calcGoal(){const n=size(),k=CFG.weathers.length,[r1,r2,r3]=CFG.rounds,rb=r1>=2?1:0;const exp=(r1-rb)*n/k+rb*n+r2*.85*n+r3*(n-1)/k;return Math.max(10,Math.round(exp*DIFF[CFG.diff].f/5)*5)}
+
+function renderSetup(){
+  $('clsBox').innerHTML=CLASSES.map(c=>`<button class="chip ${c===CFG.cls?'sel':''}" data-c="${c}">${c}반</button>`).join('');
+  $('nVal').textContent=size();
+  $('numIn').value=CFG.nums[CFG.cls]||'';
+  $('wBox').innerHTML=ORDER.map(w=>`<button class="wtoggle ${CFG.weathers.includes(w)?'sel':''}" data-w2="${w}">${wi(w)}${w}</button>`).join('');
+  $('dBox').innerHTML=Object.entries(DIFF).map(([k,d])=>`<button class="chip ${k===CFG.diff?'sel':''}" data-d="${k}">${d.ko} <span class="en">${d.en}</span></button>`).join('');
+  $('goalVal').textContent=calcGoal();
+  $('goalNote').textContent=`${size()}명 · 날씨 ${CFG.weathers.length}개 기준, 기대 점수의 약 ${Math.round(DIFF[CFG.diff].f*100)}%, 0판 단계는 건너뜀 (총 ${CFG.rounds.reduce((a,b)=>a+b,0)}판, 약 ${Math.max(1,Math.round(CFG.rounds.reduce((a,b)=>a+b,0)*45/60))}분)`;
+  $('rBox').innerHTML=CFG.rounds.map((r,i)=>`<div class="stepper rs"><span>${i+1}단계</span><button data-r="${i}" data-d="-1" aria-label="${i+1}단계 줄이기">−</button><b>${r}</b><button data-r="${i}" data-d="1" aria-label="${i+1}단계 늘리기">+</button></div>`).join('');
+  fillIcons($('setup'));
+}
+$('clsBox').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;CFG.cls=b.dataset.c;save();renderSetup()};
+$('nMinus').onclick=()=>{CFG.sizes[CFG.cls]=Math.max(5,size()-1);save();renderSetup()};
+$('nPlus').onclick=()=>{CFG.sizes[CFG.cls]=Math.min(40,size()+1);save();renderSetup()};
+$('numIn').oninput=()=>{CFG.nums[CFG.cls]=$('numIn').value;save()};
+$('wBox').onclick=e=>{const b=e.target.closest('[data-w2]');if(!b)return;const w=b.dataset.w2,i=CFG.weathers.indexOf(w);if(i>=0){if(CFG.weathers.length<=3)return;CFG.weathers.splice(i,1)}else CFG.weathers=ORDER.filter(x=>x===w||CFG.weathers.includes(x));save();renderSetup()};
+$('rBox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const i=+b.dataset.r,r=CFG.rounds.slice();r[i]=Math.max(0,Math.min(10,r[i]+ +b.dataset.d));if(r.every(x=>x===0))return;CFG.rounds=r;save();renderSetup()};
+$('dBox').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;CFG.diff=b.dataset.d;save();renderSetup()};
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+
+/* ---------- 워밍업 ---------- */
+function renderWarm(){
+  $('wGrid').innerHTML=CFG.weathers.map(w=>`<button class="wt" data-w3="${w}">${wi(w)}<b>${cap(w)}</b><span class="sg" style="font-size:clamp(28px,3vw,42px)">${W[w].si}</span><span>${W[w].ko}<br>${W[w].g}</span></button>`).join('');
+  fillIcons($('wGrid'));show('warm');
+}
+$('wGrid').onclick=e=>{const b=e.target.closest('[data-w3]');if(!b)return;say(`It's ${b.dataset.w3}!`);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
+$('toWarm').onclick=renderWarm;
+$('warmBack').onclick=()=>{renderSetup();show('setup')};
+
+/* ---------- 게임 ---------- */
+let G=null;
+function buildDeck(stage){
+  const d=[];let pool=[],last=null;
+  for(let i=0;i<R(stage);i++){if(!pool.length)pool=shuffle([...CFG.weathers]);let w=pool.pop();if(w===last){if(!pool.length)pool=shuffle([...CFG.weathers]);pool.unshift(w);w=pool.pop()}d.push(w);last=w}
+  if(stage===1&&R(1)>=2)d[1+Math.floor(Math.random()*(R(1)-1))]='rainbow';
+  return d;
+}
+function startGame(){
+  const n=size();
+  G={n,goal:calcGoal(),score:0,stage:R(1)>0?1:nextStage(1),round:1,hist:[],phase:'ask',deck:null,cur:null,hi:0,showTxt:false,nums:shuffle(parseNums(CFG.nums[CFG.cls],n)),caster:null,won:false};
+  G.deck=buildDeck(G.stage);
+  $('gName').textContent=`🌦️ ${CFG.cls}반`;
+  $('glV').textContent=G.goal;
+  $('guide').innerHTML=CFG.weathers.map(w=>`<div>${wi(w)}<b>${w}</b><span class="sg">${W[w].si}</span></div>`).join('');
+  fillIcons($('guide'));
+  show('game');drawMeter();newRound();stageIntro();
+}
+$('toStart').onclick=startGame;$('warmStart').onclick=startGame;
+
+function stageIntro(){
+  const s=STAGES[G.stage];
+  $('ovc').innerHTML=`<h2>${s.t}<small>${s.ko}</small></h2><p>${s.d}<br><span class="en">${s.en}</span></p>
+  <div class="steps">
+    <div><b>①</b><i>"How's the weather?"</i>다 같이 묻기</div>
+    <div><b>②</b><i>${G.stage===2?'Listen! → ':''}3, 2, 1! "It's ~!"</i>${G.stage===2?'힌트 듣고 ':''}말하며 손 신호</div>
+    <div><b>③</b><i>Eyes closed! Freeze!</i>눈 감고 멈춤 · 선생님이 세기</div>
+    <div><b>④</b><i>Open your eyes!</i>정답 확인 · 우리 반 점수 UP</div>
+  </div>
+  <button class="btn go" id="ovGo">Let's go! ▶</button>`;
+  $('ov').classList.add('on');$('ovGo').onclick=()=>{$('ov').classList.remove('on')};
+}
+
+function newRound(){
+  const cin=$('cin');cin.classList.add('nofx');cin.classList.remove('flip');void cin.offsetWidth;cin.classList.remove('nofx');
+  G.cur=G.stage===3?null:G.deck[G.round-1];G.phase='ask';G.hi=Math.floor(Math.random()*3);G.showTxt=false;G.caster=null;
+  $('backQ').textContent=G.stage===3?'🎤':'?';
+  $('backL').textContent=G.stage===3?'Forecaster\'s Weather':'Secret Weather';
+  render();
+}
+
+function render(){
+  $('pills').innerHTML=[1,2,3].map(i=>`<span class="pill ${i===G.stage?'on':(i<G.stage||!R(i))?'done':''}">${i}단계${R(i)?'':' ✕'}</span>`).join('');
+  $('rLabel').textContent=`${STAGES[G.stage].t.split('·')[1].trim()} · Round ${G.round}/${R(G.stage)}`;
+  $('undo').disabled=!G.hist.length;
+  const a=$('act');let h='';
+  if(G.phase==='ask'){
+    if(G.stage===3){
+      h+=G.caster==null?`<div class="caster">오늘의 기상캐스터는?<span class="en">Who is the forecaster?</span></div><div class="btns"><button class="btn hot" id="pickC">🎲 뽑기 <span class="en">Pick</span></button><button class="btn sub" id="skipC">선생님이 정하기</button></div>`
+        :`<div class="caster">🎤 기상캐스터 <b>${G.caster}</b>${typeof G.caster==='number'?'번':''}</div>`+(G.cur==null
+          ?`<div class="hintbox"><div class="say">⌨️ 기상캐스터가 키보드 숫자를 <b>몰래</b> 눌러 날씨를 정해요 <span class="en">Press a number key secretly</span></div><div class="keys">${CFG.weathers.map((w,i)=>`<span><b>${i+1}</b> ${w}</span>`).join('')}</div><div class="say">화면에는 아무것도 나오지 않아요 🤫</div></div>`
+          :`<div class="hintbox"><div class="ht">🔒 날씨가 정해졌어요!</div><div class="say">Secret weather is ready! <button class="tbtn" id="reC">다시 정하기</button></div></div>`);
+    }
+    if(G.stage!==3||G.cur!=null){
+      h+=`<div class="bubble">🗣️ How's the weather?</div><div class="say">다 같이 물어요! <span class="en">Ask together!</span></div>`;
+      if(G.stage===2){const ht=W[G.cur].h[G.hi%W[G.cur].h.length];
+        h+=`<div class="hintbox"><div class="say">🕵️ 힌트를 잘 들어요 <span class="en">Listen to the hint</span></div>${G.showTxt?`<div class="ht">"${ht}"</div>`:''}<div class="btns"><button class="tbtn" id="hSay">🔊 힌트 듣기 Hint</button><button class="tbtn" id="hNext">🔄 다른 힌트</button><button class="tbtn" id="hTxt">${G.showTxt?'🙈 글자 숨기기':'👀 글자 보기'}</button></div></div>`}
+      h+=`<div class="btns"><button class="btn sub" id="qSay">🔊 들어보기 <span class="en">Listen</span></button><button class="btn hot" id="go321">▶ 3·2·1</button></div>`;
+    }
+  } else if(G.phase==='count3'){
+    h=`<div class="big" id="cd">3</div>`;
+  } else if(G.phase==='guess'){
+    h=`<div class="bubble">✋ Show me!<br>It's ______!</div><div class="say">크게 말하면서 손 신호를 가슴 앞에! <span class="en">Say it and show your hand sign!</span></div>`;
+    h+=`<button class="btn" id="lock">🙈 눈 감고 멈춰! <span class="en">Eyes closed, freeze!</span></button>`;
+  } else if(G.phase==='lock'){
+    h=`<div class="bubble">🙈 Eyes closed!<br>Freeze!</div><div class="say">눈 감고 손 신호를 가슴 앞에 그대로! 선생님이 세는 동안 바꾸지 않기!</div>`;
+    h+=TM()?`<div class="hintbox"><div class="ht">🖥️ 선생님이 세는 중…</div><div class="say">Teacher is counting. Keep your eyes closed!</div></div><button class="tbtn" id="reveal">칠판에서 직접 확인</button>`
+      :`<button class="btn go" id="reveal">🤫 선생님만 몰래 공개 <span class="en">Peek</span></button>`;
+  } else if(G.phase==='reveal'){
+    if(G.cur==='rainbow')h=`<div class="bubble">🌈 Lucky Rainbow!</div><div class="say">무지개 카드! 우리 반 모두 정답이에요! <span class="en">Everyone gets a point!</span></div><button class="btn go" id="rbGet">+${G.n}점 받기!</button>`;
+    else{const max=G.stage===3?G.n-1:G.n;
+      h=`<div class="say">🤫 아직 눈 감고 있어요 — 카드 아래 손 신호인 친구를 세어 주세요 <span class="en">Count the matching hand signs</span></div><div class="cnt">${Array.from({length:max+1},(_,i)=>`<button data-n="${i}">${i}</button>`).join('')}<button class="all" data-n="${max}">모두! All</button></div>`}
+  } else if(G.phase==='done'){
+    const last=G.hist[G.hist.length-1].pts;
+    const msg=last===0?'괜찮아요! 다음엔 맞힐 거예요 💪':last>=G.n*.7?'와, 대단해요! Amazing!':'좋아요! Good job!';
+    h=`<div class="bubble">👀 Open your eyes!<br>It's ${G.cur==='rainbow'?'a rainbow':G.cur}!</div><div class="plus">+${last}</div><div class="say">${msg}</div><button class="btn go" id="next">${G.round<R(G.stage)?'다음 ▶ <span class="en">Next</span>':nextStage(G.stage)?'다음 단계 ▶ <span class="en">Next stage</span>':'결과 보기 🌈 <span class="en">Result</span>'}</button>`;
+  }
+  a.innerHTML=h;fillIcons(a);bindAct();sendState();
+}
+
+function bindAct(){
+  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+  on('qSay',()=>say("How's the weather?"));
+  on('hSay',()=>say(W[G.cur].h[G.hi%W[G.cur].h.length]));
+  on('hNext',()=>{G.hi++;render();say(W[G.cur].h[G.hi%W[G.cur].h.length])});
+  on('hTxt',()=>{G.showTxt=!G.showTxt;render()});
+  on('pickC',()=>{if(!G.nums.length)G.nums=shuffle(parseNums(CFG.nums[CFG.cls],G.n));const pool=G.nums;let t=0;const spin=setInterval(()=>{G.caster=pool[Math.floor(Math.random()*pool.length)];$('act').querySelector('.caster').innerHTML=`🎲 <b>${G.caster}</b>번`;sBeep();if(++t>12){clearInterval(spin);G.caster=pool.pop();sGo();render()}},90)});
+  on('skipC',()=>{G.caster='친구';render()});
+  on('reC',()=>{G.cur=null;render()});
+  on('go321',countdown);
+  on('lock',()=>{say("Close your eyes. Freeze!");G.phase='lock';render()});
+  on('reveal',()=>doReveal(G.cur));
+  on('rbGet',()=>addScore(G.n));
+  on('next',nextRound);
+  $('act').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{G.cur=b.dataset.p;doReveal(G.cur)});
+  $('act').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>addScore(+b.dataset.n));
+}
+
+function countdown(){
+  G.phase='count3';render();let n=3;sBeep();
+  const t=setInterval(()=>{n--;if(n>0){$('cd').textContent=n;$('cd').style.animation='none';void $('cd').offsetWidth;$('cd').style.animation='';sBeep()}else{clearInterval(t);sGo();G.phase='guess';render()}},800);
+}
+
+function setFront(k){
+  const w=W[k],rb=k==='rainbow';
+  $('front').className='face front'+(rb?' rb':'');
+  $('front').innerHTML=`${wi(k)}<b>${rb?'Rainbow!':cap(k)}</b><span>${rb?'모두 정답! Everyone wins!':w.ko}</span>${rb?'':`<span class="sg" style="font-size:clamp(26px,2.6vw,38px);opacity:1">${w.si}</span>`}`;
+  fillIcons($('front'));
+}
+function doReveal(k){setFront(k);$('cin').classList.add('flip');G.phase='reveal';render()}
+
+function addScore(p){
+  if(!$('cin').classList.contains('flip')){setFront(G.cur);$('cin').classList.add('flip')}
+  G.hist.push({stage:G.stage,round:G.round,pts:p});G.score+=p;
+  sFlip();setTimeout(()=>say(G.cur==='rainbow'?"Open your eyes! Lucky rainbow! Everyone wins!":`Open your eyes! It's ${G.cur}!`),300);
+  if(G.cur==='rainbow')confetti(50);
+  if(p>0){sScore();const f=document.createElement('div');f.className='float';f.textContent='+'+p;$('meter').appendChild(f);setTimeout(()=>f.remove(),1500)}
+  drawMeter();
+  if(!G.won&&G.score>=G.goal){G.won=true;setTimeout(()=>{sWin();confetti(120)},300)}
+  G.phase='done';render();
+}
+
+$('undo').onclick=()=>{
+  const h=G.hist.pop();if(!h)return;G.score-=h.pts;if(G.score<G.goal)G.won=false;
+  if(G.phase==='done'&&h.stage===G.stage&&h.round===G.round){if(TM()){G.phase='lock';$('cin').classList.remove('flip')}else G.phase='reveal'}
+  drawMeter();render();
+};
+
+function nextRound(){
+  if(G.round<R(G.stage)){G.round++;newRound();return}
+  const ns=nextStage(G.stage);
+  if(ns){G.stage=ns;G.round=1;G.deck=buildDeck(G.stage);newRound();stageIntro();return}
+  result();
+}
+
+function rainbowSVG(frac){
+  let s='';const cx=150,cy=152;
+  for(let i=0;i<7;i++){const r=140-i*15,d=`M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}`;const f=Math.max(0,Math.min(1,frac*7-i));
+    s+=`<path d="${d}" fill="none" stroke="#e6eef8" stroke-width="12" stroke-linecap="round"/><path d="${d}" pathLength="100" fill="none" stroke="${RB_COL[i]}" stroke-width="12" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="${100-f*100}" style="transition:stroke-dashoffset .8s ease ${i*.05}s;${f<=0?'opacity:0':''}"/>`}
+  const cl=frac>=1?'☀️':'☁️';
+  return s+`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="44">${cl}</text>`;
+}
+function drawMeter(){$('rbw').innerHTML=rainbowSVG(G.score/G.goal);$('scV').textContent=G.score}
+
+function result(){
+  const ok=G.score>=G.goal,frac=G.score/G.goal;
+  const by=[1,2,3].map(s=>G.hist.filter(h=>h.stage===s).reduce((a,h)=>a+h.pts,0));
+  $('ovc').innerHTML=`<svg class="rbig" viewBox="0 0 300 160">${rainbowSVG(Math.min(1,frac))}</svg>
+  <h2>${ok?'We did it! 우리 반 성공! 🎉':'So close! 정말 잘했어요!'}<small>${G.score}점 / 목표 ${G.goal}점</small></h2>
+  <p>${ok?'모두가 함께 무지개를 완성했어요!':`무지개까지 ${G.goal-G.score}점 남았어요. 다음엔 꼭 완성해요!`}</p>
+  <div class="steps s3"><div><b>${by[0]}</b>1단계 텔레파시</div><div><b>${by[1]}</b>2단계 날씨 탐정</div><div><b>${by[2]}</b>3단계 기상캐스터</div></div>
+  <div class="btns"><button class="btn sub" id="rHome">처음으로 <span class="en">Home</span></button><button class="btn go" id="rAgain">다시 하기 <span class="en">Play again</span></button></div>`;
+  $('ov').classList.add('on');
+  if(ok){sWin();confetti(150)}
+  $('rHome').onclick=()=>{$('ov').classList.remove('on');renderSetup();show('setup');sendState()};
+  $('rAgain').onclick=()=>{$('ov').classList.remove('on');startGame()};
+}
+
+function keyPick(d){
+  if(!G||!$('game').classList.contains('on')||G.stage!==3||G.phase!=='ask'||G.caster==null||G.cur!=null)return false;
+  if(!(d>=1&&d<=CFG.weathers.length))return false;
+  G.cur=CFG.weathers[d-1];tone(700,.1,'triangle');render();return true;
+}
+document.addEventListener('keydown',e=>{if(location.hash==='#teacher')return;if(keyPick(parseInt(e.key,10)))e.preventDefault()});
+$('quit').onclick=()=>{$('ov').classList.remove('on');renderSetup();show('setup');sendState()};
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+
+/* ---------- 교사용 창 연결 ---------- */
+let BC=null;try{BC=new BroadcastChannel('weather-telepathy')}catch(e){}
+function send(m){try{if(BC)BC.postMessage(m);else localStorage.setItem('wt_msg',JSON.stringify(Object.assign({_t:Date.now()+Math.random()},m)))}catch(e){}}
+function onMsg(f){if(BC)BC.onmessage=e=>f(e.data);else window.addEventListener('storage',e=>{if(e.key==='wt_msg'&&e.newValue){try{f(JSON.parse(e.newValue))}catch(x){}}})}
+let lastPing=0;
+function TM(){return Date.now()-lastPing<5000}
+function sendState(){
+  const inGame=!!G&&$('game').classList.contains('on');
+  send({type:'state',inGame,cls:CFG.cls,stage:inGame?G.stage:0,round:inGame?G.round:0,total:inGame?R(G.stage):0,phase:inGame?G.phase:'setup',cur:inGame?G.cur:null,caster:inGame?G.caster:null,
+    max:inGame?(G.stage===3?G.n-1:G.n):0,n:inGame?G.n:0,score:inGame?G.score:0,goal:inGame?G.goal:0,
+    hint:inGame&&G.stage===2&&G.cur&&W[G.cur].h.length?W[G.cur].h[G.hi%W[G.cur].h.length]:'',last:inGame&&G.hist.length?G.hist[G.hist.length-1]:null});
+}
+
+if(location.hash==='#teacher'){
+  /* ===== 교사용 화면 ===== */
+  document.querySelectorAll('.screen,#ov').forEach(el=>el.classList.remove('on'));
+  $('tview').classList.add('on');document.title='교사용 · Weather Telepathy';
+  let st=null,lastState=0;
+  const draw=()=>{
+    const b=$('tBody');
+    if(!st||Date.now()-lastState>6000){b.innerHTML=`<div class="tmsg">칠판 화면과 연결을 기다리는 중…<br><small>칠판 창에서 게임을 열어 두세요</small></div>`;return}
+    if(!st.inGame){b.innerHTML=`<div class="tmsg">✅ 칠판과 연결됐어요 (${st.cls}반)<br><small>칠판에서 게임을 시작하면 정답이 여기에 보여요</small></div>`;return}
+    const k=st.cur,w=k&&W[k];
+    let card=k?`<div class="tcard ${k==='rainbow'?'rb':''}">${wi(k)}<div><b>${k==='rainbow'?'Rainbow!':cap(k)}</b><span>${k==='rainbow'?'무지개 카드 — 모두 정답':w.ko}</span></div>${k==='rainbow'?'':`<span class="sg tsg">${w.si}</span>`}</div>`
+      :`<div class="tcard wait">🎤 기상캐스터가 정하는 중…</div>`;
+    let body='';
+    if(st.phase==='lock'&&k){
+      body=k==='rainbow'?`<button class="btn go" data-c="${st.n}">🌈 모두 정답 +${st.n}</button>`
+        :`<div class="tlab">👆 이 손 신호인 학생 수를 눌러 주세요</div><div class="cnt">${Array.from({length:st.max+1},(_,i)=>`<button data-c="${i}">${i}</button>`).join('')}<button class="all" data-c="${st.max}">모두! All</button></div>`;
+    } else if(st.phase==='done'&&st.last){body=`<div class="tlab">✅ +${st.last.pts}점 반영 · 칠판에서 다음으로 넘어가세요</div>`}
+    else if(st.phase==='reveal'){body=`<div class="tlab">칠판에서 직접 세는 중이에요</div>`}
+    else body=`<div class="tlab">${{ask:'학생들이 묻는 중',count3:'3·2·1 …',guess:'학생들이 손 신호를 하는 중 → 칠판에서 "눈 감고 멈춰!"를 누르세요'}[st.phase]||''}</div>`;
+    b.innerHTML=`<div class="thead">${st.cls}반 · ${st.stage}단계 Round ${st.round}/${st.total} <span>점수 ${st.score} / ${st.goal}</span></div>${card}${st.hint?`<div class="tlab">🕵️ 힌트: "${st.hint}"</div>`:''}${body}`;
+    fillIcons(b);
+    b.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{send({type:'count',n:+x.dataset.c,stage:st.stage,round:st.round});x.disabled=true});
+  };
+  document.addEventListener('keydown',e=>{const d=parseInt(e.key,10);if(d>=1&&d<=9)send({type:'key',d})});
+  onMsg(m=>{if(m&&m.type==='state'){st=m;lastState=Date.now();draw()}});
+  const ping=()=>send({type:'ping'});
+  ping();send({type:'hello'});setInterval(()=>{ping();if(Date.now()-lastState>6000)draw()},1500);draw();
+} else {
+  /* ===== 칠판 화면 ===== */
+  let was=false;
+  onMsg(m=>{
+    if(!m)return;
+    if(m.type==='ping'||m.type==='hello'){const first=!TM();lastPing=Date.now();if(first||m.type==='hello')sendState()}
+    if(m.type==='key')keyPick(m.d);
+    if(m.type==='count'&&G&&G.phase==='lock'&&m.stage===G.stage&&m.round===G.round)addScore(m.n);
+  });
+  setInterval(()=>{const on=TM();const el=$('tStat');el.textContent=on?'연결됨 ✅':'연결 안 됨';el.classList.toggle('on',on);
+    if(on!==was){was=on;if(G&&G.phase==='lock'&&$('game').classList.contains('on'))render()}},1000);
+  $('openT').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#teacher','wt_teacher','popup,width=1100,height=800')}catch(e){}
+    if(!w){$('tStat').textContent='새 창이 막혔어요 — 주소 끝에 #teacher 를 붙여 교사용 모니터에서 열어 주세요'}};
+  renderSetup();
+}
+}
+</script>
+</body>
+</html>
