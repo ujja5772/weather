@@ -83,7 +83,8 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
       <div class="g">🌈 목표 점수 <span class="en">Goal</span> <b id="goalVal">0</b>점 <div class="hint" id="goalNote"></div></div>
       <div style="display:flex;gap:1vw;flex-wrap:wrap"><button class="btn sub" id="toWarm">✋ 손 신호 익히기 <span class="en">Warm-up</span></button><button class="btn go" id="toStart">▶ 게임 시작 <span class="en">Start</span></button></div>
     </div>
-    <div class="trow"><button class="tbtn" id="openT">🖥️ 교사용 창 열기 <span class="en">Teacher view</span></button><span id="tStat" class="tstat">연결 안 됨</span><span class="hint">교사용 모니터로 창을 옮겨 두면, 정답은 선생님 화면에만 보여요</span></div>
+    <div class="trow"><a class="tbtn" id="openT" href="#teacher" target="wt_teacher" style="text-decoration:none;color:inherit">🖥️ 교사용 창 열기 <span class="en">Teacher view</span></a><span id="tStat" class="tstat">연결 안 됨</span><span class="hint">교사용 모니터로 창을 옮겨 두면, 정답은 선생님 화면에만 보여요</span></div>
+    <div id="tHelp" class="hint" style="display:none;margin-top:.6vh;opacity:.85">⚠️ 연결이 안 되면: ① 주소창 오른쪽의 '팝업 차단' 아이콘에서 이 사이트 팝업 허용 ② 같은 브라우저에서 새 탭을 열고 이 주소 끝에 <b>#teacher</b> 를 붙여 열기 ③ Ctrl+Shift+R 로 새로고침</div>
   </div>
   <div class="credit">made by Tr. Olivia</div>
 </section>
@@ -562,9 +563,10 @@ if(location.hash==='#teacher'){
   });
   setInterval(()=>{const on=TM();const el=$('tStat');el.textContent=on?'연결됨 ✅':'연결 안 됨';el.classList.toggle('on',on);
     if(on!==was){was=on;if(G&&G.phase==='lock'&&$('game').classList.contains('on'))render()}},1000);
-  $('openT').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#teacher','wt_teacher','popup,width=1100,height=800')}catch(e){}
-    if(w){peer=w}
-    if(!w){$('tStat').textContent='새 창이 막혔어요 — 주소 끝에 #teacher 를 붙여 교사용 모니터에서 열어 주세요'}};
+  $('openT').href=location.href.split('#')[0]+'#teacher';
+  $('openT').onclick=e=>{let w=null;try{w=window.open($('openT').href,'wt_teacher')}catch(x){}
+    if(w){peer=w;e.preventDefault()} // 막히면 링크가 대신 새 탭을 열어요
+    setTimeout(()=>{if(!TM())$('tHelp').style.display='block'},4000)};
   renderSetup();
 }
 }
