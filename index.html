@@ -503,8 +503,17 @@ $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():do
 
 /* ---------- 교사용 창 연결 ---------- */
 let BC=null;try{BC=new BroadcastChannel('weather-telepathy')}catch(e){}
-function send(m){try{if(BC)BC.postMessage(m);else localStorage.setItem('wt_msg',JSON.stringify(Object.assign({_t:Date.now()+Math.random()},m)))}catch(e){}}
-function onMsg(f){if(BC)BC.onmessage=e=>f(e.data);else window.addEventListener('storage',e=>{if(e.key==='wt_msg'&&e.newValue){try{f(JSON.parse(e.newValue))}catch(x){}}})}
+let peer=null; // 직접 연결된 상대 창 (window.open / opener)
+function send(m){
+  try{if(BC)BC.postMessage(m)}catch(e){}
+  try{const w=peer&&!peer.closed?peer:null;if(w)w.postMessage(Object.assign({__wt:1},m),'*')}catch(e){}
+  try{if(!BC)localStorage.setItem('wt_msg',JSON.stringify(Object.assign({_t:Date.now()+Math.random()},m)))}catch(e){}
+}
+function onMsg(f){
+  if(BC)BC.onmessage=e=>f(e.data);
+  else window.addEventListener('storage',e=>{if(e.key==='wt_msg'&&e.newValue){try{f(JSON.parse(e.newValue))}catch(x){}}});
+  window.addEventListener('message',e=>{const d=e.data;if(d&&d.__wt){if(!peer||peer.closed)peer=e.source;f(d)}});
+}
 let lastPing=0;
 function TM(){return Date.now()-lastPing<5000}
 function sendState(){
@@ -516,6 +525,7 @@ function sendState(){
 
 if(location.hash==='#teacher'){
   /* ===== 교사용 화면 ===== */
+  try{peer=window.opener||null}catch(e){}
   document.querySelectorAll('.screen,#ov').forEach(el=>el.classList.remove('on'));
   $('tview').classList.add('on');document.title='교사용 · Weather Telepathy';
   let st=null,lastState=0;
@@ -553,6 +563,7 @@ if(location.hash==='#teacher'){
   setInterval(()=>{const on=TM();const el=$('tStat');el.textContent=on?'연결됨 ✅':'연결 안 됨';el.classList.toggle('on',on);
     if(on!==was){was=on;if(G&&G.phase==='lock'&&$('game').classList.contains('on'))render()}},1000);
   $('openT').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#teacher','wt_teacher','popup,width=1100,height=800')}catch(e){}
+    if(w){peer=w}
     if(!w){$('tStat').textContent='새 창이 막혔어요 — 주소 끝에 #teacher 를 붙여 교사용 모니터에서 열어 주세요'}};
   renderSetup();
 }
