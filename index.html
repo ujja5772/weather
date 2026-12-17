@@ -235,10 +235,11 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 #tview .cnt{max-width:1100px}
 #tview .cnt button{color:var(--ink)}
 #tview .cnt button:disabled{opacity:.4}
+#tview .cnt button.sent{opacity:1;background:#18b26b;color:#fff}
 .tmsg{font-size:clamp(26px,3vw,48px);line-height:1.4}
 .tmsg small{font-size:.55em;opacity:.7}
 </style>
-<section class="screen" id="tview"><div id="tBody"></div><div class="hint" style="text-align:center;color:#fff">🔒 교사용 화면 · 학생들에게 보이지 않는 모니터에 두세요</div></section>
+<section class="screen" id="tview"><div id="tWarn" style="display:none;background:#ffb020;color:#1f2d4a;border-radius:12px;padding:.4em 1em;text-align:center;font-size:clamp(16px,1.6vw,24px)">⚠️ 칠판 창 신호가 잠시 끊겼어요 — 칠판 창이 열려 있으면 곧 다시 연결돼요</div><div id="tBody"></div><div class="hint" style="text-align:center;color:#fff">🔒 교사용 화면 · 학생들에게 보이지 않는 모니터에 두세요</div></section>
 
 <script>
 {
@@ -516,7 +517,7 @@ function onMsg(f){
   window.addEventListener('message',e=>{const d=e.data;if(d&&d.__wt){if(!peer||peer.closed)peer=e.source;f(d)}});
 }
 let lastPing=0;
-function TM(){return Date.now()-lastPing<5000}
+function TM(){return Date.now()-lastPing<15000}
 function sendState(){
   const inGame=!!G&&$('game').classList.contains('on');
   send({type:'state',inGame,cls:CFG.cls,stage:inGame?G.stage:0,round:inGame?G.round:0,total:inGame?R(G.stage):0,phase:inGame?G.phase:'setup',cur:inGame?G.cur:null,caster:inGame?G.caster:null,
@@ -532,7 +533,9 @@ if(location.hash==='#teacher'){
   let st=null,lastState=0;
   const draw=()=>{
     const b=$('tBody');
-    if(!st||Date.now()-lastState>6000){b.innerHTML=`<div class="tmsg">칠판 화면과 연결을 기다리는 중…<br><small>칠판 창에서 게임을 열어 두세요</small></div>`;return}
+    const stale=Date.now()-lastState>15000;
+    $('tWarn').style.display=(st&&stale)?'block':'none';
+    if(!st){b.innerHTML=`<div class="tmsg">칠판 화면과 연결을 기다리는 중…<br><small>칠판 창에서 게임을 열어 두세요</small></div>`;return}
     if(!st.inGame){b.innerHTML=`<div class="tmsg">✅ 칠판과 연결됐어요 (${st.cls}반)<br><small>칠판에서 게임을 시작하면 정답이 여기에 보여요</small></div>`;return}
     const k=st.cur,w=k&&W[k];
     let card=k?`<div class="tcard ${k==='rainbow'?'rb':''}">${wi(k)}<div><b>${k==='rainbow'?'Rainbow!':cap(k)}</b><span>${k==='rainbow'?'무지개 카드 — 모두 정답':w.ko}</span></div>${k==='rainbow'?'':`<span class="sg tsg">${w.si}</span>`}</div>`
@@ -546,18 +549,24 @@ if(location.hash==='#teacher'){
     else body=`<div class="tlab">${{ask:'학생들이 묻는 중',count3:'3·2·1 …',guess:'학생들이 손 신호를 하는 중 → 칠판에서 "눈 감고 멈춰!"를 누르세요'}[st.phase]||''}</div>`;
     b.innerHTML=`<div class="thead">${st.cls}반 · ${st.stage}단계 Round ${st.round}/${st.total} <span>점수 ${st.score} / ${st.goal}</span></div>${card}${st.hint?`<div class="tlab">🕵️ 힌트: "${st.hint}"</div>`:''}${body}`;
     fillIcons(b);
-    b.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{send({type:'count',n:+x.dataset.c,stage:st.stage,round:st.round});x.disabled=true});
+    b.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{
+      const msg={type:'count',n:+x.dataset.c,stage:st.stage,round:st.round};
+      b.querySelectorAll('[data-c]').forEach(y=>y.disabled=true);x.classList.add('sent');
+      let tries=0;const t=setInterval(()=>{ // 칠판이 받을 때까지 다시 보내기
+        if(st.phase!=='lock'||st.round!==msg.round||st.stage!==msg.stage||++tries>8){clearInterval(t);if(tries>8)draw();return}
+        send(msg)},700);
+      send(msg)});
   };
   document.addEventListener('keydown',e=>{const d=parseInt(e.key,10);if(d>=1&&d<=9)send({type:'key',d})});
   onMsg(m=>{if(m&&m.type==='state'){st=m;lastState=Date.now();draw()}});
   const ping=()=>send({type:'ping'});
-  ping();send({type:'hello'});setInterval(()=>{ping();if(Date.now()-lastState>6000)draw()},1500);draw();
+  ping();send({type:'hello'});setInterval(()=>{ping();$('tWarn').style.display=(st&&Date.now()-lastState>15000)?'block':'none'},1000);draw();
 } else {
   /* ===== 칠판 화면 ===== */
   let was=false;
   onMsg(m=>{
     if(!m)return;
-    if(m.type==='ping'||m.type==='hello'){const first=!TM();lastPing=Date.now();if(first||m.type==='hello')sendState()}
+    if(m.type==='ping'||m.type==='hello'){lastPing=Date.now();sendState()}
     if(m.type==='key')keyPick(m.d);
     if(m.type==='count'&&G&&G.phase==='lock'&&m.stage===G.stage&&m.round===G.round)addScore(m.n);
   });
